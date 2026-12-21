@@ -1,0 +1,10 @@
+{
+  "filament-v1/filament.pt": "363ea69804b7ea68ebbb4733c485171a7fbbbf7c4093b262ac70acbacb4ea07c",
+  "filament-v2/filament.pt": "04daf6738757916a08039d0087629235a7bcc6e7dcebc15f2bcabfa3b223608c",
+  "guard/best.pt": "93ba407b04b40b5cc25102ff8542647e8003f03451e8e8212f00ffee4b721b1b",
+  "joint-cover-seg.pt": "04175496e5ef4f88edc9a8d0e41467aeb103f5be8cfe16eb79b9bd1f01170155",
+  "legacy-seg.pt": "68f5d0d1b22a4420fe43d58f3c154891ea250ae6ad361cf8c11ffe32b3e8e617",
+  "primary-seg.pt": "dded17463b05b3dc068a55d640b37552256a1ec60b6ee13285bd9c167f7f6e51",
+  "refinement/local.pt": "2c7fa7cb49081b6b906cf7a967f5875fa8c4084f515c562daaf862965847637c",
+  "secondary-seg.pt": "7c30309253abc9dc7dced7cf3dca2c130b5b6ab621d362f368184362e02d5b75"
+}

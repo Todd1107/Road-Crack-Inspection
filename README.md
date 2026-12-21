@@ -1,0 +1,58 @@
+# Road Crack Inspection · 路面裂缝检测工作台
+
+面向室外道路正投影全景的裂缝检测及量测工具。在 Windows 工作台上选择可用路面，使用 YOLO11 分割模型做 CUDA 分块检测和回拼，再复核、量测及导出结果。本仓库包含推理源码、运行配置和八份配套权重。
+
+## 安装与启动
+
+使用 Python 3.11。按 [PyTorch 安装说明](https://pytorch.org/get-started/locally/) 安装与显卡驱动匹配的 CUDA 版 PyTorch 和 torchvision，然后安装其余依赖。
+
+```powershell
+python -m pip install -r requirements.txt
+python -c "import torch; print(torch.cuda.is_available())"
+python workflow_gui.py
+```
+
+也可以在激活环境后双击 `start_workflow.cmd`。GPU 检测和微调使用 CUDA:0。已生成的掩膜可在没有 GPU 的环境中复核、量测和导出。
+
+## 输入和操作
+
+| 入口 | 所需文件与操作 |
+|---|---|
+| 路面全景 | 将每段室外全景放入 `panoramas/<session>/`，包含带透明覆盖的 BGRA `panorama.png` 和 `metadata.json`。在工作台选择会话并自动、矩形或多边形裁剪。 |
+| 已裁剪全景 | 打开包含 `cropped_panorama.png` 和 `crop.json` 的目录。裁剪图保留原像素尺度，透明区域的颜色值为零。 |
+| 原始道路录制 | 单独安装并标定 [Video-to-Panorama](https://github.com/Todd1107/Video-to-Panorama)。在启动工作台前设置 `ROAD_PANORAMA_PROJECT` 为该仓库的本地路径，工作台即可调用其转换入口并读取 `converted/`。 |
+
+裁剪后选择兼顾版、分支补检 V3、V4 工程候选或 V4 精细筛选。精细筛选限制细化向外增长，对可信细线及短连通段作保护。检测结果可补画、擦除、整段删除及复核，或导入自己已审的 0/255 二值掩膜。
+
+报告使用已审范围和确认掩膜输出长度、中位宽、P90 宽、面积及几何分型。绘制道路中心线后可给出几何方向初判。两点标定用于根据现场实测定距换算局部尺度。结果包括 HTML、Excel、CSV、JSON 和原尺度掩膜。
+
+## 命令行和合成样例
+
+下列命令生成一个完全合成的裁剪图及参考掩膜，用于检查流程。合成线条的检测结果不能作为真实路段精度。
+
+```powershell
+python tools/make_demo.py --output workflow_results/synthetic-demo
+python -m tile_inference.detector --crop-dir workflow_results/synthetic-demo --output workflow_results/synthetic-detection --engineering-v4-precise
+python -m distress_analysis.measure --crop-dir workflow_results/synthetic-demo --mask workflow_results/synthetic-demo/reference_mask.png --output workflow_results/synthetic-measurement
+python -m distress_analysis.reporting --crop-dir workflow_results/synthetic-demo --measurement workflow_results/synthetic-measurement --output workflow_results/synthetic-report
+```
+
+对于包含多个已导出裁剪目录的父目录，可运行 `python -m tile_inference.batch --crop-root <父目录> --output <批次目录> --engineering-v4-precise`。同一输出目录再次运行会核对输入，复用已完成项目。各入口的参数见 `--help`。
+
+## 权重与数据
+
+- `models/` 包含四份 YOLO11 分割权重，以及两份细裂缝辅助网络、Guard 分类器和局部掩膜细化权重。用 [checksums.json](models/checksums.json) 校验 SHA-256。推理权重保留模型参数和必要配置，并清除了私有训练路径、数据集位置及优化器等元数据。
+- 仓库内的合成样例由代码生成。真实道路录制、全景、实地标注、训练集和验收结果保存在发布仓库之外。
+- 可用自己的单类室外分割数据运行 `python train_segmentation.py --data <dataset.yaml> --epochs 40`。该入口使用已发布模型作初始化。公开副本提供模型和推理实现，历史训练实验依赖本地素材。
+- 适用于原尺度、带有效覆盖区的室外全景。缩小总览附带 detail atlas 时，应先准备原尺度分析图。裂缝几何分型与量测需检查弱纹理、断裂、接缝及尺度误差。
+
+## 参考资料
+
+- 上游全景输入格式和标定工具。[Todd1107/Video-to-Panorama](https://github.com/Todd1107/Video-to-Panorama)
+- 分割模型架构和推理框架。[Ultralytics YOLO11](https://docs.ultralytics.com/models/yolo11/) · [Ultralytics 8.3.163 源码发布](https://pypi.org/project/ultralytics/8.3.163/#files)
+- 历史检测权重及实验所用的公开数据来源。[Crack-Seg](https://docs.ultralytics.com/datasets/segment/crack-seg/) · [CrackForest](https://github.com/cuilimeng/CrackForest-dataset) · [Crack500 / FPHBN](https://github.com/fyangneil/pavement-crack-detection)。数据本身随各自原发布者的条款获取。
+- 裂缝骨架细化的算法出处。Zhang 与 Suen（1984），[*A Fast Parallel Algorithm for Thinning Digital Patterns*](https://doi.org/10.1145/357994.358023)。
+
+## 许可证
+
+含 Ultralytics YOLO 权重的整合发行遵循 [AGPL-3.0](LICENSE)。项目独立原创源代码另保留 [MIT 授权](LICENSE-MIT)。MIT 文件的授权范围为原创代码。Ultralytics 的第三方权重和框架适用其 [许可说明](https://www.ultralytics.com/license)，第三方数据集依原发布条款。

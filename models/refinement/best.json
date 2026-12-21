@@ -1,0 +1,8 @@
+{
+  "weight": "local.pt",
+  "sha256": "2c7fa7cb49081b6b906cf7a967f5875fa8c4084f515c562daaf862965847637c",
+  "step": 600,
+  "threshold": 0.1,
+  "radius": 3,
+  "tile": 512
+}

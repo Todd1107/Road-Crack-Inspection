@@ -1,0 +1,39 @@
+{
+  "name": "attached_narrow_16",
+  "fusion": "bounded_supplement",
+  "device": "cuda:0",
+  "primary": {
+    "name": "primary",
+    "models": {
+      "primary": {
+        "path": "models/primary-seg.pt",
+        "sha256": "dded17463b05b3dc068a55d640b37552256a1ec60b6ee13285bd9c167f7f6e51"
+      }
+    },
+    "fusion": "union",
+    "imgsz": 640,
+    "confidence": 0.25,
+    "stride_px": 256,
+    "device": "cuda:0"
+  },
+  "legacy": {
+    "name": "legacy",
+    "models": {
+      "secondary": {
+        "path": "models/secondary-seg.pt",
+        "sha256": "7c30309253abc9dc7dced7cf3dca2c130b5b6ab621d362f368184362e02d5b75"
+      },
+      "legacy": {
+        "path": "models/legacy-seg.pt",
+        "sha256": "68f5d0d1b22a4420fe43d58f3c154891ea250ae6ad361cf8c11ffe32b3e8e617"
+      }
+    },
+    "fusion": "union",
+    "imgsz": 640,
+    "confidence": 0.25,
+    "stride_px": 512,
+    "device": "cuda:0"
+  },
+  "supplement_radius_px": 16,
+  "legacy_open_radius_px": 5
+}
