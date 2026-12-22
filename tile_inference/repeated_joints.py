@@ -66,3 +66,12 @@ def repeated_cuts(candidate, valid, image):
         if i in selected:
             removed[y:y+h,x:x+w] |= piece
     return removed,audit
+
+
+def remove_joint_fringe(candidate, verified_joints, protected):
+    """Mark residual edge pixels beside joints already verified as a regular series."""
+    if not verified_joints.any():
+        return np.zeros_like(candidate)
+    fringe = cv.dilate(verified_joints.astype(np.uint8),
+                       cv.getStructuringElement(cv.MORPH_ELLIPSE, (13, 13))) > 0
+    return candidate & fringe & ~protected

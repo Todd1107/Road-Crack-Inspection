@@ -10,6 +10,9 @@ from .branch_extensions import extend
 from .proposal_guard import screen
 from .proposal_net import field, network
 from .refinement import cover_growth_exclusion, load_model, protect_refinement, refine
+from .repeated_joints import remove_joint_fringe
+
+PRECISION_REVISION = "joint-fringe-1"
 
 
 def keep_guard_links(retained, rejected_guard):
@@ -102,12 +105,18 @@ def finish_v4(image, v3, evidence, trial, filament, project, digest, precise=Fal
         layers["v4_mask.png"] = result
         result, dropped, links = trim_unsupported_growth(result, guard, restored, extension,
                                                          layers["refinement_added.png"], protection)
+        fringe = remove_joint_fringe(result, joints, protection | extension | links)
+        result &= ~fringe
+        dropped |= fringe
         layers["precision_removed.png"] = dropped
+        layers["precision_joint_fringe.png"] = fringe
         layers["precision_kept_links.png"] = links
         layers["protected_guard_mask.png"] &= result
         layers["refinement_added.png"] &= result
         layers["refinement_removed.png"] = guard & ~result
-        trial.update(precision_removed_px=int(dropped.sum()), precision_link_px=int(links.sum()))
+        trial.update(precision_revision=PRECISION_REVISION,
+                     precision_removed_px=int(dropped.sum()), precision_link_px=int(links.sum()),
+                     precision_joint_fringe_px=int(fringe.sum()))
     trial.update(name="engineering_v4_precise" if precise else "engineering_v4", guard_sha256=training["sha256"],
                  refinement_sha256=settings["sha256"], extension_windows=windows,
                  guard_px=int(guard.sum()), protected_guard_px=int(layers["protected_guard_mask.png"].sum()),

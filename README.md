@@ -4,15 +4,19 @@
 
 ## 安装与启动
 
-使用 Python 3.11。按 [PyTorch 安装说明](https://pytorch.org/get-started/locally/) 安装与显卡驱动匹配的 CUDA 版 PyTorch 和 torchvision，然后安装其余依赖。
+使用 Python 3.11。建议先创建独立环境。下面的 CUDA 12.8 命令适用于支持该版本的 NVIDIA 驱动。其他显卡和驱动组合请选用 [PyTorch 安装说明](https://pytorch.org/get-started/locally/) 中匹配的命令。
 
 ```powershell
-python -m pip install -r requirements.txt
-python -c "import torch; print(torch.cuda.is_available())"
-python workflow_gui.py
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -c "import torch; print(torch.cuda.is_available())"
+.\.venv\Scripts\python.exe workflow_gui.py
 ```
 
-也可以在激活环境后双击 `start_workflow.cmd`。GPU 检测和微调使用 CUDA:0。已生成的掩膜可在没有 GPU 的环境中复核、量测和导出。
+Windows 下也可以双击 `start_workflow.cmd`，它优先使用仓库内的 `.venv`。使用其他虚拟环境时，请从已激活的终端运行下文中的 `python` 命令，或用该环境的 Python 完整路径替换。
+
+GPU 检测和微调使用 CUDA:0。已生成的掩膜可在没有 GPU 的环境中复核、量测和导出。
 
 ## 输入和操作
 
@@ -22,13 +26,19 @@ python workflow_gui.py
 | 已裁剪全景 | 打开包含 `cropped_panorama.png` 和 `crop.json` 的目录。裁剪图保留原像素尺度，透明区域的颜色值为零。 |
 | 原始道路录制 | 单独安装并标定 [Video-to-Panorama](https://github.com/Todd1107/Video-to-Panorama)。在启动工作台前设置 `ROAD_PANORAMA_PROJECT` 为该仓库的本地路径，工作台即可调用其转换入口并读取 `converted/`。 |
 
-裁剪后选择兼顾版、分支补检 V3、V4 工程候选或 V4 精细筛选。精细筛选限制细化向外增长，对可信细线及短连通段作保护。检测结果可补画、擦除、整段删除及复核，或导入自己已审的 0/255 二值掩膜。
+裁剪后选择兼顾版、分支补检 V3、V4 工程候选或 V4 精细筛选。精细筛选限制细化向外增长，对可信细线及短连通段作保护。它还会清理已验证为成组重复施工缝的窄边残留，保留细裂缝补检、盖旁候选和已保护的短连接。该处理只约束已验证接缝附近，移除证据单独存到 `precision_joint_fringe.png`。检测结果可补画、擦除、整段删除及复核，或导入自己已审的 0/255 二值掩膜。
 
 报告使用已审范围和确认掩膜输出长度、中位宽、P90 宽、面积及几何分型。绘制道路中心线后可给出几何方向初判。两点标定用于根据现场实测定距换算局部尺度。结果包括 HTML、Excel、CSV、JSON 和原尺度掩膜。
 
 ## 命令行和合成样例
 
 下列命令生成一个完全合成的裁剪图及参考掩膜，用于检查流程。合成线条的检测结果不能作为真实路段精度。
+
+首次安装后也可一次跑完权重校验、V1 和 V4 精细筛选 CUDA 推理及报告检查。请选择一个新输出目录。
+
+```powershell
+.\.venv\Scripts\python.exe tools/smoke_test.py --output workflow_results/setup-check
+```
 
 ```powershell
 python tools/make_demo.py --output workflow_results/synthetic-demo
@@ -37,7 +47,7 @@ python -m distress_analysis.measure --crop-dir workflow_results/synthetic-demo -
 python -m distress_analysis.reporting --crop-dir workflow_results/synthetic-demo --measurement workflow_results/synthetic-measurement --output workflow_results/synthetic-report
 ```
 
-对于包含多个已导出裁剪目录的父目录，可运行 `python -m tile_inference.batch --crop-root <父目录> --output <批次目录> --engineering-v4-precise`。同一输出目录再次运行会核对输入，复用已完成项目。各入口的参数见 `--help`。
+对于包含多个已导出裁剪目录的父目录，可运行 `python -m tile_inference.batch --crop-root <父目录> --output <批次目录> --engineering-v4-precise`。同一输出目录再次运行会核对输入和筛选版本，复用已完成项目。更新筛选版本后请选择新的批次输出目录。各入口的参数见 `--help`。
 
 ## 权重与数据
 

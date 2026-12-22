@@ -35,6 +35,9 @@ def batch(crop_root, output, engineering=False):
         try:
             signature = {"image": digest(crop/"cropped_panorama.png"), "geometry": digest(crop/"crop.json"),
                          "profile": digest(PROFILE), "scheme": mode or "balanced"}
+            if mode == "v4_precise":
+                from .engineering import PRECISION_REVISION
+                signature["precision_revision"] = PRECISION_REVISION
             if destination.exists():
                 record = json.loads((destination/"batch_input.json").read_text(encoding="utf-8"))
                 prediction = destination / ("prediction_v4" if engineering else "prediction")
